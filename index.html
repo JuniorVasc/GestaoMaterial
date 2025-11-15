@@ -1,0 +1,1050 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-bs-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestão de Materiais v9 (Firebase Modular)</title>
+    
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+    
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.autotable.min.js"></script> <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+    <style>
+        .view { display: none; }
+        body { background-color: #f4f7f6; }
+        .login-container { max-width: 450px; margin-top: 10vh; }
+        .nav-link { cursor: pointer; }
+        .register-container { max-width: 500px; margin-top: 10vh; }
+        .link-primary { cursor: pointer; }
+    </style>
+</head>
+<body class="pb-5">
+
+    <div id="loginView" class="container view login-container">
+        <div class="card shadow-sm">
+            <div class="card-body p-5">
+                <h2 class="text-center mb-4">Gestão de Materiais</h2>
+                <form id="loginForm">
+                    <div class="mb-3">
+                        <label for="username" class="form-label">Usuário</label>
+                        <input type="text" class="form-control" id="username" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="password" class="form-label">Senha</label>
+                        <input type="password" class="form-control" id="password" required>
+                    </div>
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-primary btn-lg">Entrar</button>
+                    </div>
+                    <div id="loginError" class="text-danger mt-3" style="display: none;">
+                        Usuário ou senha inválidos.
+                    </div>
+                </form>
+                <div class="text-center mt-4">
+                    <small class="text-muted">Não tem conta? <a id="showRegisterLink" class="link-primary">Registre-se aqui</a></small><br><br>
+                    <small class="text-muted">Usuário Admin Padrão: `admin` / Senha: `admin123`</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="registerView" class="container view register-container">
+        <div class="card shadow-sm">
+            <div class="card-body p-5">
+                <h3 class="text-center mb-4">Criar Nova Conta</h3>
+                <form id="registerForm">
+                    <div class="mb-3">
+                        <label for="regUsername" class="form-label">Nome de Usuário</label>
+                        <input type="text" class="form-control" id="regUsername" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="regPassword" class="form-label">Senha</label>
+                        <input type="password" class="form-control" id="regPassword" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="regPasswordConfirm" class="form-label">Confirmar Senha</label>
+                        <input type="password" class="form-control" id="regPasswordConfirm" required>
+                    </div>
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-success btn-lg">Registrar</button>
+                    </div>
+                    <div id="registerError" class="text-danger mt-3" style="display: none;"></div>
+                    <div id="registerSuccess" class="text-success mt-3" style="display: none;">
+                        Conta criada com sucesso! Você será redirecionado para o login.
+                    </div>
+                </form>
+                <div class="text-center mt-4">
+                    <small><a id="showLoginLink" class="link-primary">Voltar para o Login</a></small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <div id="adminView" class="container view mt-4">
+        <header class="d-flex justify-content-between align-items-center mb-3 p-3 bg-white rounded shadow-sm">
+            <h3><i class="bi bi-shield-lock"></i> Painel do Administrador</h3>
+            <button id="adminLogout" class="btn btn-danger"><i class="bi bi-box-arrow-right"></i> Sair</button>
+        </header>
+
+        <ul class="nav nav-tabs" id="adminTabs" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" id="tab-admin-requests" data-bs-toggle="tab" data-bs-target="#admin-requests" type="button" role="tab">Gerir Pedidos</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="tab-admin-sectors" data-bs-toggle="tab" data-bs-target="#admin-sectors" type="button" role="tab">Gerir Sectores</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="tab-admin-materials" data-bs-toggle="tab" data-bs-target="#admin-materials" type="button" role="tab">Gerir Materiais</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="tab-admin-users" data-bs-toggle="tab" data-bs-target="#admin-users" type="button" role="tab">Gerir Usuários</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="tab-admin-db" data-bs-toggle="tab" data-bs-target="#admin-db" type="button" role="tab">Base de Dados</button>
+            </li>
+        </ul>
+
+        <div class="tab-content bg-white p-3 border border-top-0 rounded-bottom">
+            
+            <div class="tab-pane fade show active" id="admin-requests" role="tabpanel">
+                <h4>Todos os Pedidos (Visão Geral)</h4>
+                <p>O admin pode aprovar ou reverter o status de qualquer pedido e também apagá-lo.</p>
+                <div id="adminRequestsTableContainer" class="table-responsive">
+                </div>
+                <button class="btn btn-success mt-3" id="adminExportExcel"><i class="bi bi-file-earmark-excel"></i> Exportar para Excel</button>
+                <button class="btn btn-danger mt-3" id="adminExportPdf"><i class="bi bi-file-earmark-pdf"></i> Exportar para PDF</button>
+            </div>
+
+            <div class="tab-pane fade" id="admin-sectors" role="tabpanel">
+                <form id="addSectorForm" class="row g-3 mb-3">
+                    <div class="col-md-9">
+                        <label for="sectorName" class="form-label">Novo Sector</label>
+                        <input type="text" class="form-control" id="sectorName" placeholder="Ex: Financeiro" required>
+                    </div>
+                    <div class="col-md-3 d-flex align-items-end">
+                        <button type="submit" class="btn btn-primary w-100"><i class="bi bi-plus-circle"></i> Adicionar</button>
+                    </div>
+                </form>
+                <h5>Sectores Existentes</h5>
+                <div id="sectorsList" class="list-group"></div>
+            </div>
+
+            <div class="tab-pane fade" id="admin-materials" role="tabpanel">
+                <form id="addMaterialForm" class="row g-3 mb-3">
+                    <div class="col-md-9">
+                        <label for="materialName" class="form-label">Novo Material (Descrição)</label>
+                        <input type="text" class="form-control" id="materialName" placeholder="Ex: Papel A4" required>
+                    </div>
+                    <div class="col-md-3 d-flex align-items-end">
+                        <button type="submit" class="btn btn-primary w-100"><i class="bi bi-plus-circle"></i> Adicionar</button>
+                    </div>
+                </form>
+                <h5>Materiais Existentes</h5>
+                <div id="materialsList" class="list-group"></div>
+            </div>
+
+            <div class="tab-pane fade" id="admin-users" role="tabpanel">
+                <h4>Gestão de Usuários</h4>
+                <p>Aqui você pode fazer o reset da senha de usuários normais.</p>
+                <div id="userManagementList" class="list-group">
+                </div>
+            </div>
+
+
+            <div class="tab-pane fade" id="admin-db" role="tabpanel">
+                <h4>Gestão da Base de Dados (Firebase)</h4>
+                <p>Faça a gestão dos dados na nuvem.</p>
+                <div class="alert alert-warning mt-3">
+                    <strong>Atenção:</strong> A gestão da base de dados (backup/limpeza) é feita no painel do Firebase.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="userView" class="container view mt-4">
+        <header class="d-flex justify-content-between align-items-center mb-3 p-3 bg-white rounded shadow-sm">
+            <h3 id="userWelcome"></h3>
+            <button id="userLogout" class="btn btn-danger"><i class="bi bi-box-arrow-right"></i> Sair</button>
+        </header>
+
+        <ul class="nav nav-tabs" id="userTabs" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" id="tab-user-dashboard-nav" data-bs-toggle="tab" data-bs-target="#user-dashboard" type="button" role="tab">Dashboard</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="tab-user-request-nav" data-bs-toggle="tab" data-bs-target="#user-request" type="button" role="tab">Novo Pedido</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="tab-user-status-nav" data-bs-toggle="tab" data-bs-target="#user-status" type="button" role="tab">Status dos Pedidos</button>
+            </li>
+        </ul>
+
+        <div class="tab-content bg-white p-3 border border-top-0 rounded-bottom">
+            
+            <div class="tab-pane fade show active" id="user-dashboard" role="tabpanel">
+                <h4>Meu Dashboard</h4>
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="card text-white bg-primary mb-3">
+                            <div class="card-header">Meus Pedidos Totais</div>
+                            <div class="card-body">
+                                <h1 class="card-title text-center" id="totalRequests">0</h1>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="card text-white bg-warning mb-3">
+                            <div class="card-header">Meus Pedidos Pendentes</div>
+                            <div class="card-body">
+                                <h1 class="card-title text-center" id="pendingRequests">0</h1>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="tab-pane fade" id="user-request" role="tabpanel">
+                <h4 id="requestFormTitle">Formulário de Pedido de Material</h4>
+                <form id="newRequestForm">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="reqSector" class="form-label">Sector</label>
+                            <select class="form-select" id="reqSector" required>
+                                <option value="" selected disabled>-- Selecione o Sector --</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="reqRia" class="form-label">Ria (Nº de Requisição/Ref.)</label>
+                            <input type="text" class="form-control" id="reqRia" required>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="reqDate" class="form-label">Data</label>
+                            <input type="date" class="form-control" id="reqDate" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="reqQty" class="form-label">Quantidade</label>
+                            <input type="number" class="form-control" id="reqQty" min="1" required>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="reqDesc" class="form-label">Descrição (Material)</label>
+                        <select class="form-select" id="reqDesc" required>
+                            <option value="" selected disabled>-- Selecione o Material --</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-success" id="submitRequestBtn"><i class="bi bi-send-plus"></i> Submeter Pedido</button>
+                    <button type="button" class="btn btn-secondary" id="cancelEditBtn" style="display: none;"><i class="bi bi-x-circle"></i> Cancelar Edição</button>
+                    
+                    <div id="requestSuccess" class="alert alert-success mt-3" style="display: none;"></div>
+                </form>
+            </div>
+
+            <div class="tab-pane fade" id="user-status" role="tabpanel">
+                <h4>Meus Pedidos</h4>
+                <p>Aqui você pode editar, apagar ou confirmar o recebimento dos seus pedidos pendentes.</p>
+                <div id="userRequestsTableContainer" class="table-responsive">
+                    </div>
+                <button class="btn btn-success mt-3" id="userExportExcel"><i class="bi bi-file-earmark-excel"></i> Exportar (Todos)</button>
+                <button class="btn btn-danger mt-3" id="userExportPdf"><i class="bi bi-file-earmark-pdf"></i> Exportar (Todos)</button>
+            </div>
+
+        </div>
+    </div>
+
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
+
+    <script type="module">
+        
+        // ========================================
+        //  1. CONFIGURAÇÃO FIREBASE (SDK v12 - MODULAR)
+        //  CORREÇÃO: Inclusão do 'getDoc'
+        // ========================================
+
+        // Importa as funções necessárias do SDK
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
+        import { 
+            getFirestore, collection, getDocs, 
+            doc, getDoc, setDoc, updateDoc, addDoc, deleteDoc // getDoc foi adicionado aqui!
+        } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
+
+
+        // Sua configuração do Firebase
+        const firebaseConfig = {
+            apiKey: "AIzaSyBPX0KNcmhu3KBxaZDaHi6dpvvmjqLGthw",
+            authDomain: "gestao-material-app.firebaseapp.com",
+            projectId: "gestao-material-app",
+            storageBucket: "gestao-material-app.firebasestorage.app",
+            messagingSenderId: "467933663422",
+            appId: "1:467933663422:web:4ff0a1af4b6a0ca1600eef"
+        };
+
+        // Inicializa o Firebase
+        const firebaseApp = initializeApp(firebaseConfig);
+        const dbFirestore = getFirestore(firebaseApp); 
+        
+        let db = {};    
+        let editingRequestId = null;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            
+            // ========================================
+            //  2. SELETORES DE ELEMENTOS DO DOM (inalterados)
+            // ========================================
+            const views = document.querySelectorAll('.view');
+            const loginForm = document.getElementById('loginForm');
+            const usernameInput = document.getElementById('username');
+            const passwordInput = document.getElementById('password');
+            const loginError = document.getElementById('loginError');
+            const showRegisterLink = document.getElementById('showRegisterLink');
+            const showLoginLink = document.getElementById('showLoginLink');
+            const registerForm = document.getElementById('registerForm');
+            const regUsernameInput = document.getElementById('regUsername');
+            const regPasswordInput = document.getElementById('regPassword');
+            const regPasswordConfirmInput = document.getElementById('regPasswordConfirm');
+            const registerError = document.getElementById('registerError');
+            const registerSuccess = document.getElementById('registerSuccess');
+            const adminLogout = document.getElementById('adminLogout');
+            const addSectorForm = document.getElementById('addSectorForm');
+            const sectorNameInput = document.getElementById('sectorName');
+            const sectorsList = document.getElementById('sectorsList');
+            const addMaterialForm = document.getElementById('addMaterialForm');
+            const materialNameInput = document.getElementById('materialName');
+            const materialsList = document.getElementById('materialsList');
+            const adminRequestsTableContainer = document.getElementById('adminRequestsTableContainer');
+            const userManagementList = document.getElementById('userManagementList'); 
+            const userLogout = document.getElementById('userLogout');
+            const userWelcome = document.getElementById('userWelcome'); 
+            const totalRequestsEl = document.getElementById('totalRequests');
+            const pendingRequestsEl = document.getElementById('pendingRequests');
+            const newRequestForm = document.getElementById('newRequestForm');
+            const reqSector = document.getElementById('reqSector');
+            const reqRia = document.getElementById('reqRia');
+            const reqDate = document.getElementById('reqDate');
+            const reqQty = document.getElementById('reqQty');
+            const reqDesc = document.getElementById('reqDesc');
+            const requestSuccess = document.getElementById('requestSuccess');
+            const userRequestsTableContainer = document.getElementById('userRequestsTableContainer');
+            const adminExportExcel = document.getElementById('adminExportExcel');
+            const adminExportPdf = document.getElementById('adminExportPdf');
+            const userExportExcel = document.getElementById('userExportExcel');
+            const userExportPdf = document.getElementById('userExportPdf');
+            const requestFormTitle = document.getElementById('requestFormTitle');
+            const submitRequestBtn = document.getElementById('submitRequestBtn');
+            const cancelEditBtn = document.getElementById('cancelEditBtn');
+            const userRequestTabLink = document.getElementById('tab-user-request-nav');
+
+
+            // ========================================
+            //  3. FUNÇÕES DA BASE DE DADOS (Firebase Modular)
+            // ========================================
+
+            async function loadDb() {
+                try {
+                    // Carrega dados de forma assíncrona
+                    const [usersSnap, requestsSnap] = await Promise.all([
+                        getDocs(collection(dbFirestore, "users")),
+                        getDocs(collection(dbFirestore, "requests"))
+                    ]);
+                    
+                    // Carrega Settings (Sectors/Materials)
+                    // CORREÇÃO: getDoc agora está definido e pode ser chamado
+                    const sectorsDoc = await getDoc(doc(dbFirestore, "settings", "sectors"));
+                    const materialsDoc = await getDoc(doc(dbFirestore, "settings", "materials"));
+
+                    // Constrói o objeto db local (Firestore ID é sempre 'id')
+                    db.users = usersSnap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                    db.requests = requestsSnap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                    db.sectors = sectorsDoc.exists() ? sectorsDoc.data().list : [];
+                    db.materials = materialsDoc.exists() ? materialsDoc.data().list : [];
+
+
+                    // Se não houver usuários, cria o admin inicial
+                    if (db.users.length === 0) {
+                        await initializeDefaultData();
+                    }
+
+                } catch (error) {
+                    console.error("Erro ao carregar o Firestore: ", error);
+                    alert("Erro crítico: Não foi possível conectar ao banco de dados na nuvem.");
+                    db = { users: [], sectors: [], materials: [], requests: [] }; 
+                }
+            }
+
+            async function saveDb(collectionName, data, id = null) {
+                try {
+                    // Guarda dados de Coleções (Users e Requests)
+                    if (collectionName === 'users' || collectionName === 'requests') {
+                        if (id) {
+                            // Atualiza documento existente
+                            await updateDoc(doc(dbFirestore, collectionName, id), data);
+                        } else {
+                            // Cria novo documento
+                            await addDoc(collection(dbFirestore, collectionName), data);
+                        }
+                    } 
+                    // Guarda dados de Settings (Sectors e Materials)
+                    else if (collectionName === 'settings') {
+                        // id aqui é 'sectors' ou 'materials'
+                        await setDoc(doc(dbFirestore, "settings", id), { list: data }, { merge: false });
+                    }
+                    
+                    // Após salvar, recarrega o estado e a vista
+                    await loadDb();
+                    renderAllViews(); 
+                } catch (error) {
+                    console.error(`Erro ao salvar dados na coleção ${collectionName}: `, error);
+                    alert("Erro ao salvar dados. Tente novamente.");
+                }
+            }
+
+            // Função de inicialização do Admin
+            async function initializeDefaultData() {
+                const adminPass = await hashPassword('admin123');
+                
+                await addDoc(collection(dbFirestore, "users"), { 
+                    username: 'admin', 
+                    passHash: adminPass, 
+                    role: 'admin' 
+                });
+
+                await setDoc(doc(dbFirestore, "settings", "sectors"), { list: ['TI', 'RH', 'Financeiro'] });
+                await setDoc(doc(dbFirestore, "settings", "materials"), { list: ['Papel A4 (resma)', 'Caneta Azul'] });
+                
+                await loadDb();
+            }
+
+
+            // ========================================
+            //  4. FUNÇÕES DE UTILIDADE E AUTENTICAÇÃO (inalteradas)
+            // ========================================
+
+            function showView(viewId) {
+                views.forEach(view => {
+                    view.style.display = (view.id === viewId) ? 'block' : 'none';
+                });
+            }
+
+            async function hashPassword(password) {
+                try {
+                    const encoder = new TextEncoder();
+                    const data = encoder.encode(password);
+                    const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+                    const hashArray = Array.from(new Uint8Array(hashBuffer));
+                    const hashHex = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+                    return hashHex;
+                } catch (error) {
+                    console.error("Erro no Hashing (use Live Server!): ", error);
+                    return 'fallback_' + btoa(password); 
+                }
+            }
+            
+            function setTodayDate() {
+                const today = new Date().toISOString().split('T')[0];
+                reqDate.value = today;
+            }
+
+            function showSuccessMessage(message, duration = 3000) {
+                requestSuccess.textContent = message;
+                requestSuccess.style.display = 'block';
+                setTimeout(() => { requestSuccess.style.display = 'none'; }, duration);
+            }
+
+            function getLoggedInUser() {
+                return JSON.parse(sessionStorage.getItem('loggedInUser'));
+            }
+            
+            function renderAllViews() {
+                const user = getLoggedInUser();
+                if (user) {
+                    if (user.role === 'admin') {
+                        renderAdminView();
+                    } else {
+                        renderUserView(user);
+                    }
+                }
+                if (document.getElementById('adminView')?.style.display === 'block' || getLoggedInUser()?.role === 'admin') {
+                     renderAdminRequestsTable();
+                }
+            }
+
+            async function login(e) {
+                e.preventDefault();
+                loginError.style.display = 'none';
+                const user = usernameInput.value;
+                const pass = passwordInput.value;
+                const passHash = await hashPassword(pass);
+                const foundUser = db.users.find(u => u.username === user && u.passHash === passHash);
+
+                if (foundUser) {
+                    sessionStorage.setItem('loggedInUser', JSON.stringify(foundUser));
+                    navigateToUserView(foundUser);
+                } else {
+                    loginError.style.display = 'block';
+                }
+            }
+            
+            async function registerUser(e) {
+                e.preventDefault();
+                registerError.style.display = 'none';
+                registerSuccess.style.display = 'none';
+                const user = regUsernameInput.value.trim();
+                const pass = regPasswordInput.value;
+                const passConfirm = regPasswordConfirmInput.value;
+
+                if (pass !== passConfirm) {
+                    registerError.textContent = 'As senhas não coincidem.';
+                    registerError.style.display = 'block';
+                    return;
+                }
+                if (pass.length < 6) {
+                    registerError.textContent = 'A senha deve ter pelo menos 6 caracteres.';
+                    registerError.style.display = 'block';
+                    return;
+                }
+                if (db.users.find(u => u.username === user)) {
+                    registerError.textContent = 'Este nome de usuário já existe.';
+                    registerError.style.display = 'block';
+                    return;
+                }
+
+                const passHash = await hashPassword(pass);
+                const newUser = { username: user, passHash: passHash, role: 'user' };
+                await saveDb('users', newUser); 
+
+                registerSuccess.style.display = 'block';
+                registerForm.reset();
+                setTimeout(() => {
+                    showView('loginView');
+                    registerSuccess.style.display = 'none';
+                }, 2000);
+            }
+
+            function logout() {
+                sessionStorage.removeItem('loggedInUser');
+                usernameInput.value = '';
+                passwordInput.value = '';
+                editingRequestId = null; 
+                showView('loginView');
+            }
+
+            function navigateToUserView(user) {
+                if (user.role === 'admin') {
+                    renderAdminView();
+                    showView('adminView');
+                } else {
+                    userWelcome.innerHTML = `<i class="bi bi-person"></i> Bem-vindo, <strong>${user.username}</strong>`;
+                    renderUserView(user); 
+                    showView('userView');
+                }
+            }
+
+            function checkSession() {
+                const user = getLoggedInUser();
+                if (user) {
+                    navigateToUserView(user);
+                } else {
+                    showView('loginView');
+                }
+            }
+
+
+            // ========================================
+            //  5. FUNÇÕES ADMIN (inalteradas)
+            // ========================================
+
+            function renderAdminView() {
+                renderSectorsList();
+                renderMaterialsList();
+                renderAdminRequestsTable();
+                renderUserManagement();
+            }
+
+            function renderSectorsList() {
+                sectorsList.innerHTML = '';
+                if(db.sectors.length === 0) {
+                    sectorsList.innerHTML = '<p class="text-muted">Nenhum sector cadastrado.</p>';
+                    return;
+                }
+                db.sectors.forEach((sector, index) => {
+                    const item = document.createElement('div');
+                    item.className = 'list-group-item d-flex justify-content-between align-items-center';
+                    item.innerHTML = `
+                        <span>${sector}</span>
+                        <button class="btn btn-danger btn-sm delete-sector" data-index="${index}"><i class="bi bi-trash"></i></button>
+                    `;
+                    sectorsList.appendChild(item);
+                });
+            }
+
+            function renderMaterialsList() {
+                materialsList.innerHTML = '';
+                if(db.materials.length === 0) {
+                    materialsList.innerHTML = '<p class="text-muted">Nenhum material cadastrado.</p>';
+                    return;
+                }
+                db.materials.forEach((material, index) => {
+                    const item = document.createElement('div');
+                    item.className = 'list-group-item d-flex justify-content-between align-items-center';
+                    item.innerHTML = `
+                        <span>${material}</span>
+                        <button class="btn btn-danger btn-sm delete-material" data-index="${index}"><i class="bi bi-trash"></i></button>
+                    `;
+                    materialsList.appendChild(item);
+                });
+            }
+            
+            function renderAdminRequestsTable() {
+                adminRequestsTableContainer.innerHTML = createRequestsTable(db.requests, true); 
+            }
+            
+            function renderUserManagement() {
+                userManagementList.innerHTML = '';
+                const users = db.users.filter(u => u.role !== 'admin');
+                if (users.length === 0) {
+                    userManagementList.innerHTML = '<p class="text-muted">Nenhum usuário normal registrado.</p>';
+                    return;
+                }
+                users.forEach(user => {
+                    const item = document.createElement('div');
+                    item.className = 'list-group-item d-flex justify-content-between align-items-center';
+                    item.innerHTML = `
+                        <span><i class="bi bi-person"></i> ${user.username}</span>
+                        <button class="btn btn-warning btn-sm reset-password" data-id="${user.id}">
+                            <i class="bi bi-key"></i> Resetar Senha
+                        </button>
+                    `;
+                    userManagementList.appendChild(item);
+                });
+            }
+
+            async function addSector(e) {
+                e.preventDefault();
+                const name = sectorNameInput.value.trim();
+                if (name && !db.sectors.includes(name)) {
+                    const updatedSectors = [...db.sectors, name];
+                    await saveDb('settings', updatedSectors, 'sectors'); 
+                    sectorNameInput.value = '';
+                } else if (db.sectors.includes(name)) {
+                    alert('Este sector já existe.');
+                }
+            }
+            
+            async function addMaterial(e) {
+                e.preventDefault();
+                const name = materialNameInput.value.trim();
+                if (name && !db.materials.includes(name)) {
+                    const updatedMaterials = [...db.materials, name];
+                    await saveDb('settings', updatedMaterials, 'materials'); 
+                    materialNameInput.value = '';
+                } else if (db.materials.includes(name)) {
+                    alert('Este material já existe.');
+                }
+            }
+             async function handleAdminListClick(e) {
+                if (e.target.closest('.delete-sector')) {
+                    const index = e.target.closest('.delete-sector').dataset.index;
+                    if (confirm(`Tem certeza que deseja apagar o sector "${db.sectors[index]}"?`)) {
+                        const updatedSectors = db.sectors.filter((_, i) => i !== parseInt(index));
+                        await saveDb('settings', updatedSectors, 'sectors'); 
+                    }
+                }
+                if (e.target.closest('.delete-material')) {
+                    const index = e.target.closest('.delete-material').dataset.index;
+                    if (confirm(`Tem certeza que deseja apagar o material "${db.materials[index]}"?`)) {
+                        const updatedMaterials = db.materials.filter((_, i) => i !== parseInt(index));
+                        await saveDb('settings', updatedMaterials, 'materials'); 
+                    }
+                }
+            }
+            async function handleUserManagementClick(e) {
+                const resetBtn = e.target.closest('.reset-password');
+                if (resetBtn) {
+                    const userId = resetBtn.dataset.id;
+                    const user = db.users.find(u => u.id === userId);
+                    const username = user.username;
+
+                    const newPassword = prompt(`Digite a NOVA senha para o usuário "${username}":`);
+                    
+                    if (newPassword && newPassword.length >= 6) {
+                        if (confirm(`Tem certeza que deseja resetar a senha de "${username}"?`)) {
+                            if (user) {
+                                user.passHash = await hashPassword(newPassword);
+                                await saveDb('users', { passHash: user.passHash }, userId); 
+                                alert(`Senha de "${username}" foi resetada com sucesso.`);
+                            }
+                        }
+                    } else if (newPassword) {
+                        alert("A senha deve ter pelo menos 6 caracteres.");
+                    }
+                }
+            }
+
+            async function handleAdminTableClick(e) {
+                const statusBtn = e.target.closest('.toggle-status');
+                const deleteBtn = e.target.closest('.admin-delete-request');
+
+                // 1. Lidar com a Alternância de Status
+                if (statusBtn) {
+                    const id = statusBtn.dataset.id; // ID do Firestore
+                    const request = db.requests.find(r => r.id === id);
+                    if (request) {
+                        // Internamente, status continua Fornecido/Não Fornecido
+                        const newStatus = request.status === 'Fornecido' ? 'Não Fornecido' : 'Fornecido';
+                        
+                        await saveDb('requests', { status: newStatus }, id); 
+                    }
+                    return;
+                }
+                
+                // 2. Lidar com o Apagar Pedido
+                if (deleteBtn) {
+                    const id = deleteBtn.dataset.id; // ID do Firestore
+                    const request = db.requests.find(r => r.id === id);
+
+                    if (confirm(`Tem certeza que deseja APAGAR o pedido ID ${id} (Criado por: ${request?.username})? Esta ação é irreversível.`)) {
+                        await deleteDoc(doc(dbFirestore, "requests", id)); 
+                        await loadDb(); 
+                        showSuccessMessage(`Pedido ${id} apagado pelo Admin.`, 2000);
+                        renderAllViews(); 
+                    }
+                }
+            }
+            
+
+            // ========================================
+            //  6. FUNÇÕES USER (inalteradas)
+            // ========================================
+            
+            function renderUserView(user) {
+                renderUserDashboard(user.username);
+                populateSelects();
+                renderUserRequestsTable(user.username);
+                setTodayDate();
+                resetRequestForm(); 
+            }
+
+            function renderUserDashboard(username) {
+                const myRequests = db.requests.filter(r => r.username === username);
+                totalRequestsEl.textContent = myRequests.length;
+                const pending = myRequests.filter(r => r.status === 'Não Fornecido').length;
+                pendingRequestsEl.textContent = pending;
+            }
+            
+            function populateSelects() {
+                reqSector.innerHTML = '<option value="" selected disabled>-- Selecione o Sector --</option>';
+                reqDesc.innerHTML = '<option value="" selected disabled>-- Selecione o Material --</option>';
+                db.sectors.forEach(sector => {
+                    reqSector.appendChild(new Option(sector, sector));
+                });
+                db.materials.forEach(material => {
+                    reqDesc.appendChild(new Option(material, material));
+                });
+            }
+            
+            function renderUserRequestsTable(username) {
+                const myRequests = db.requests.filter(r => r.username === username);
+                userRequestsTableContainer.innerHTML = createRequestsTable(myRequests, false); 
+            }
+
+            function resetRequestForm() {
+                newRequestForm.reset();
+                setTodayDate();
+                editingRequestId = null; 
+                
+                requestFormTitle.textContent = "Formulário de Pedido de Material";
+                submitRequestBtn.innerHTML = '<i class="bi bi-send-plus"></i> Submeter Pedido';
+                submitRequestBtn.classList.remove('btn-warning');
+                submitRequestBtn.classList.add('btn-success');
+                cancelEditBtn.style.display = 'none';
+                requestSuccess.style.display = 'none';
+            }
+
+
+            async function handleUserTableClick(e) {
+                const user = getLoggedInUser();
+
+                // Ação: Confirmar Recebimento
+                const confirmBtn = e.target.closest('.user-confirm-receipt');
+                if (confirmBtn) {
+                    const id = confirmBtn.dataset.id; // ID do Firestore
+                    const request = db.requests.find(r => r.id === id);
+                    if (request && request.username === user.username) {
+                        if (confirm('Tem certeza que deseja marcar este item como Fornecido/Recebido?\nEsta ação não pode ser revertida por si.')) {
+                            await saveDb('requests', { status: 'Fornecido' }, id); 
+                            showSuccessMessage(`Pedido ${id} marcado como Fornecido!`, 2000);
+                        }
+                    }
+                    return; 
+                }
+
+                // Ação: Apagar Pedido
+                const deleteBtn = e.target.closest('.user-delete-request');
+                if (deleteBtn) {
+                    const id = deleteBtn.dataset.id; // ID do Firestore
+                    if (confirm('Tem certeza que deseja APAGAR este pedido?')) {
+                        const request = db.requests.find(r => r.id === id && r.username === user.username);
+                        if (request) {
+                            await deleteDoc(doc(dbFirestore, "requests", id)); 
+                            await loadDb(); 
+                            showSuccessMessage(`Pedido ${id} apagado com sucesso!`, 2000);
+                            renderAllViews(); 
+                        }
+                    }
+                    return; 
+                }
+
+                // Ação: Editar Pedido (Atualizar)
+                const editBtn = e.target.closest('.user-edit-request');
+                if (editBtn) {
+                    const id = editBtn.dataset.id; // ID do Firestore
+                    const request = db.requests.find(r => r.id === id && r.username === user.username);
+                    if (request) {
+                        editingRequestId = id;
+
+                        reqSector.value = request.sector;
+                        reqRia.value = request.ria;
+                        reqDate.value = request.date;
+                        reqQty.value = request.qty;
+                        reqDesc.value = request.desc;
+
+                        requestFormTitle.textContent = "Editando Pedido ID: " + id;
+                        submitRequestBtn.innerHTML = '<i class="bi bi-check-lg"></i> Atualizar Pedido';
+                        submitRequestBtn.classList.remove('btn-success');
+                        submitRequestBtn.classList.add('btn-warning');
+                        cancelEditBtn.style.display = 'inline-block';
+
+                        new bootstrap.Tab(userRequestTabLink).show();
+                    }
+                    return; 
+                }
+            }
+            
+            async function handleRequestFormSubmit(e) {
+                e.preventDefault();
+                const user = getLoggedInUser();
+
+                if (editingRequestId) {
+                    // MODO DE ATUALIZAÇÃO
+                    const request = db.requests.find(r => r.id === editingRequestId && r.username === user.username);
+                    if (request) {
+                        const updatedData = {
+                            sector: reqSector.value,
+                            ria: reqRia.value,
+                            date: reqDate.value,
+                            qty: parseInt(reqQty.value),
+                            desc: reqDesc.value,
+                        };
+                        await saveDb('requests', updatedData, request.id); 
+                        showSuccessMessage('Pedido atualizado com sucesso!');
+                        resetRequestForm();
+                    }
+                } else {
+                    // MODO DE CRIAÇÃO
+                    const newRequestData = {
+                        username: user.username, 
+                        sector: reqSector.value,
+                        ria: reqRia.value,
+                        date: reqDate.value,
+                        qty: parseInt(reqQty.value),
+                        desc: reqDesc.value,
+                        status: 'Não Fornecido'
+                    };
+                    await saveDb('requests', newRequestData); 
+                    showSuccessMessage('Pedido submetido com sucesso!');
+                    resetRequestForm(); 
+                }
+            }
+
+            // ========================================
+            //  7. FUNÇÕES COMPARTILHADAS (Tabelas e Exportação) (inalteradas)
+            // ========================================
+            
+            function createRequestsTable(data, isAdmin) {
+                if (data.length === 0) {
+                    return '<p class="text-muted">Nenhum pedido encontrado.</p>';
+                }
+                
+                let table = '<table class="table table-striped table-hover table-bordered" id="requestsTable">';
+                table += `
+                    <thead class="table-dark">
+                        <tr>
+                            <th>ID</th>
+                            ${isAdmin ? '<th>Criado por</th>' : ''} 
+                            <th>Sector</th>
+                            <th>Ria</th>
+                            <th>Data</th>
+                            <th>Material</th>
+                            <th>Qtd.</th>
+                            <th>Ações</th> 
+                        </tr>
+                    </thead>
+                    <tbody>
+                `;
+                
+                const sortedData = [...data].sort((a, b) => {
+                    if (a.status === 'Não Fornecido' && b.status !== 'Não Fornecido') return -1;
+                    if (a.status !== 'Não Fornecido' && b.status === 'Não Fornecido') return 1;
+                    return new Date(b.date) - new Date(a.date);
+                });
+
+                for (const req of sortedData) {
+                    let actionsHtml;
+                    
+                    if (isAdmin) {
+                        // Admin: Aprovado/Não Aprovado
+                        const statusBtnClass = req.status === 'Não Fornecido' ? 'btn-warning' : 'btn-success';
+                        const statusBtnText = req.status === 'Não Fornecido' ? 'Não Aprovado' : 'Aprovado';
+                        
+                        actionsHtml = `
+                            <div class="btn-group btn-group-sm" role="group">
+                                <button class="btn ${statusBtnClass} toggle-status" data-id="${req.id}" title="Alternar Status (Aprovação)">
+                                    ${statusBtnText} <i class="bi bi-arrow-repeat"></i>
+                                </button>
+                                <button class="btn btn-danger admin-delete-request" data-id="${req.id}" title="Apagar Pedido">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </div>
+                        `;
+                    } else {
+                        // Usuário: Confirmação e Edição
+                        if (req.status === 'Não Fornecido') {
+                            actionsHtml = `
+                                <div class="btn-group btn-group-sm" role="group">
+                                    <button class="btn btn-primary user-confirm-receipt" data-id="${req.id}" title="Confirmar Recebimento">
+                                        <i class="bi bi-check-lg"></i> Confirmar
+                                    </button>
+                                    <button class="btn btn-warning user-edit-request" data-id="${req.id}" title="Editar Pedido">
+                                        <i class="bi bi-pencil"></i> Editar
+                                    </button>
+                                    <button class="btn btn-danger user-delete-request" data-id="${req.id}" title="Apagar Pedido">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </div>
+                            `;
+                        } else {
+                            actionsHtml = `<span class="badge bg-success">Fornecido</span>`;
+                        }
+                    }
+
+                    table += `
+                        <tr>
+                            <td>${req.id.substring(0, 5)}...</td>
+                            ${isAdmin ? `<td>${req.username}</td>` : ''}
+                            <td>${req.sector}</td>
+                            <td>${req.ria}</td>
+                            <td>${new Date(req.date + 'T00:00:00').toLocaleDateString('pt-BR')}</td>
+                            <td>${req.desc}</td>
+                            <td>${req.qty}</td>
+                            <td>${actionsHtml}</td>
+                        </tr>
+                    `;
+                }
+                
+                table += '</tbody></table>';
+                return table;
+            }
+            
+            function exportToExcel() {
+                const data = db.requests.map(req => ({
+                    ID: req.id,
+                    Usuario: req.username,
+                    Sector: req.sector,
+                    Ria: req.ria,
+                    Data: req.date,
+                    Material: req.desc,
+                    Quantidade: req.qty,
+                    Status: req.status
+                }));
+
+                const ws = XLSX.utils.json_to_sheet(data);
+                const wb = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(wb, ws, "Pedidos");
+                XLSX.writeFile(wb, "Relatorio_Pedidos.xlsx");
+            }
+            
+            function exportToPdf() {
+                try {
+                    const { jsPDF } = window.jspdf;
+                    const doc = new jsPDF();
+                    
+                    doc.setFontSize(18);
+                    doc.text("Relatório de Pedidos de Material", 14, 20);
+                    
+                    const tableData = db.requests.map(req => [
+                        req.id,
+                        req.username,
+                        req.sector,
+                        req.ria,
+                        new Date(req.date + 'T00:00:00').toLocaleDateString('pt-BR'),
+                        req.desc,
+                        req.qty,
+                        req.status
+                    ]);
+                    
+                    doc.autoTable({
+                        head: [['ID', 'Usuário', 'Sector', 'Ria', 'Data', 'Material', 'Qtd.', 'Status']],
+                        body: tableData,
+                        startY: 25,
+                    });
+                    
+                    doc.save("Relatorio_Pedidos.pdf");
+                } catch (error) {
+                    console.error("Erro ao gerar PDF: ", error);
+                    alert("Erro ao gerar PDF. Verifique se as bibliotecas estão carregadas.");
+                }
+            }
+
+
+            // ========================================
+            //  8. ADICIONAR EVENT LISTENERS (inalterados)
+            // ========================================
+            
+            loginForm.addEventListener('submit', login);
+            registerForm.addEventListener('submit', registerUser); 
+            showRegisterLink.addEventListener('click', () => showView('registerView'));
+            showLoginLink.addEventListener('click', () => showView('loginView'));
+            adminLogout.addEventListener('click', logout);
+            userLogout.addEventListener('click', logout);
+            
+            addSectorForm.addEventListener('submit', addSector);
+            addMaterialForm.addEventListener('submit', addMaterial);
+            sectorsList.addEventListener('click', handleAdminListClick);
+            materialsList.addEventListener('click', handleAdminListClick);
+            adminRequestsTableContainer.addEventListener('click', handleAdminTableClick); 
+            userManagementList.addEventListener('click', handleUserManagementClick); 
+            
+            newRequestForm.addEventListener('submit', handleRequestFormSubmit);
+            userRequestsTableContainer.addEventListener('click', handleUserTableClick);
+            cancelEditBtn.addEventListener('click', resetRequestForm); 
+            
+            adminExportExcel.addEventListener('click', exportToExcel);
+            adminExportPdf.addEventListener('click', exportToPdf);
+            userExportExcel.addEventListener('click', exportToExcel);
+            userExportPdf.addEventListener('click', exportToPdf);
+
+            // ========================================
+            //  9. INICIALIZAÇÃO DA APLICAÇÃO (inalterada)
+            // ========================================
+            
+            async function initializeApp() {
+                try {
+                    await loadDb(); 
+                    checkSession(); 
+                } catch (e) {
+                    console.error("Erro crítico na inicialização. Tentando mostrar Login.", e);
+                    showView('loginView'); 
+                }
+            }
+
+            initializeApp(); 
+        });
+    </script>
+</body>
+</html>
